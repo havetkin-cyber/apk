@@ -14,8 +14,13 @@
   #pole.vidno { display: flex; }
   #pole input { flex: 1; padding: 8px 12px; border-radius: 16px; border: 1px solid rgba(190,120,255,.7); background: rgba(25,22,38,.95); color: #fff; outline: none; font-size: 14px; }
   #pole button, .menu button { border: 0; border-radius: 14px; background: linear-gradient(90deg,#7a4dff,#ff5fb5); color: #fff; padding: 6px 12px; cursor: pointer; font-size: 13px; }
-  .menu { position: absolute; display: none; flex-direction: column; gap: 4px; padding: 8px; border-radius: 14px; background: rgba(25,22,38,.96);
-    border: 1px solid rgba(190,120,255,.55); min-width: 180px; }
+  .menu { position: absolute; display: none; flex-direction: column; gap: 2px; padding: 5px; border-radius: 10px; background: rgba(25,22,38,.96);
+    border: 1px solid rgba(190,120,255,.55); width: 170px; max-height: calc(100% - 16px); overflow-y: auto; scrollbar-width: thin; }
+  .menu button { padding: 4px 8px !important; font-size: 12px !important; border-radius: 8px !important; }
+  .menu .sekcia { color: #e6dcff; font-size: 12px; padding: 4px 8px; border-radius: 8px; cursor: pointer; background: rgba(190,120,255,.12); }
+  .menu .sekcia:hover { background: rgba(190,120,255,.3); }
+  .menu .obsah { display: none; flex-direction: column; gap: 2px; padding-left: 6px; }
+  .menu .obsah.otvorena { display: flex; }
   .menu.vidno { display: flex; }
   .menu button { background: rgba(255,255,255,.06); text-align: left; }
   .menu button:hover { background: rgba(190,120,255,.35); }

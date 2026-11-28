@@ -79,6 +79,12 @@ function win32() {
       GetWindowTextW: u.func('int __stdcall GetWindowTextW(void *hwnd, _Out_ uint16_t *buf, int max)'),
       IsZoomed: u.func('bool __stdcall IsZoomed(void *hwnd)'),
       IsWindowVisible: u.func('bool __stdcall IsWindowVisible(void *hwnd)'),
+      IsIconic: u.func('bool __stdcall IsIconic(void *hwnd)'),
+      GetTopWindow: u.func('void * __stdcall GetTopWindow(void *hwnd)'),
+      GetWindow: u.func('void * __stdcall GetWindow(void *hwnd, uint32_t cmd)'),
+      GetWindowLongPtrW: u.func('intptr_t __stdcall GetWindowLongPtrW(void *hwnd, int index)'),
+      GetClassNameW: u.func('int __stdcall GetClassNameW(void *hwnd, _Out_ uint16_t *buf, int max)'),
+      DwmGetWindowAttribute: (() => { try { return koffi.load('dwmapi.dll').func('long __stdcall DwmGetWindowAttribute(void *hwnd, uint32_t attr, _Out_ int32_t *val, uint32_t size)'); } catch { return null; } })(),
       RECT,
     };
   } catch (e) { console.error('postava koffi', e); w32 = false; }
@@ -103,6 +109,39 @@ function aktivneOkno() {
     const a = screen.screenToDipPoint({ x: r.left, y: r.top });
     const b = screen.screenToDipPoint({ x: r.right, y: r.bottom });
     return { h, titul, x: a.x, y: a.y, w: b.x - a.x, hgt: b.y - a.y, max: w.IsZoomed(h) };
+  } catch { return null; }
+}
+/** najvrchnejšie viditeľné okno (podľa poradia okien), ktoré obsahuje bod x,y (DIP) – nie aktívne, ale to, ktoré je tam naozaj vidieť */
+function oknoNaBode(xd, yd) {
+  const w = win32(); if (!w) return null;
+  try {
+    const p = screen.dipToScreenPoint({ x: Math.round(xd), y: Math.round(yd) });
+    const ja = win && !win.isDestroyed() ? koffi_adresa(win.getNativeWindowHandle()) : null;
+    const buf = new Uint16Array(256);
+    let h = w.GetTopWindow(null);
+    for (let i = 0; h && i < 600; i++, h = w.GetWindow(h, 2 /* GW_HWNDNEXT */)) {
+      if (ja && koffi_adresa_ptr(h) === ja) continue;
+      if (!w.IsWindowVisible(h) || w.IsIconic(h)) continue;
+      const ex = Number(w.GetWindowLongPtrW(h, -20)); if (ex & 0x80 /* WS_EX_TOOLWINDOW */) continue;
+      if (w.DwmGetWindowAttribute) { const c = [0]; if (w.DwmGetWindowAttribute(h, 14 /* DWMWA_CLOAKED */, c, 4) === 0 && c[0]) continue; }
+      const r = {}; if (!w.GetWindowRect(h, r)) continue;
+      if (p.x < r.left || p.x >= r.right || p.y < r.top || p.y >= r.bottom) continue;
+      const n = w.GetClassNameW(h, buf, 256); const trieda = String.fromCharCode(...buf.slice(0, Math.max(0, n)));
+      if (/^(Progman|WorkerW|Shell_TrayWnd|Shell_SecondaryTrayWnd)$/.test(trieda)) return null;   // plocha / lišta
+      const t = w.GetWindowTextW(h, buf, 256); const titul = String.fromCharCode(...buf.slice(0, Math.max(0, t)));
+      const a = screen.screenToDipPoint({ x: r.left, y: r.top }), b = screen.screenToDipPoint({ x: r.right, y: r.bottom });
+      return { h, titul, x: a.x, y: a.y, w: b.x - a.x, hgt: b.y - a.y, max: w.IsZoomed(h) };
+    }
+  } catch (e) { console.error('postava oknoNaBode', e); }
+  return null;
+}
+function oknoPodla(h) {   // aktuálna poloha konkrétneho okna (či sa nepohlo / nezmizlo)
+  const w = win32(); if (!w || !h) return null;
+  try {
+    if (!w.IsWindowVisible(h) || w.IsIconic(h)) return null;
+    const r = {}; if (!w.GetWindowRect(h, r)) return null;
+    const a = screen.screenToDipPoint({ x: r.left, y: r.top }), b = screen.screenToDipPoint({ x: r.right, y: r.bottom });
+    return { h, x: a.x, y: a.y, w: b.x - a.x, max: w.IsZoomed(h) };
   } catch { return null; }
 }
 function koffi_adresa(buf) { try { return buf.length >= 8 ? buf.readBigUInt64LE(0) : BigInt(buf.readUInt32LE(0)); } catch { return null; } }
@@ -215,13 +254,14 @@ function padaj(vx = 0) {
     const nohy = ny + PLOCHA;
     let povrch = wa.y + wa.height;
     let okno = null;
-    const o = aktivneOkno();
-    if (o && !o.max && o.y > wa.y + 40 && stred > o.x + 30 && stred < o.x + o.w - 30 && o.y >= y + PLOCHA - 2) { povrch = Math.min(povrch, o.y); okno = o; }
+    // okno pod nohami: horný okraj okna, ktorý práve prekročila (vidno ho v tom mieste)
+    const o = oknoNaBode(stred, nohy + 1);
+    if (o && !o.max && o.y > wa.y + 20 && stred > o.x + 20 && stred < o.x + o.w - 20 && o.y >= y + PLOCHA - 2 && o.y <= nohy + 1) { povrch = Math.min(povrch, o.y); okno = o; }
     if (nohy >= povrch) {
       ny = povrch - PLOCHA;
       win.setPosition(Math.round(x), Math.round(ny));
       clearInterval(pad); pad = null;
-      naOkne = okno ? { x: okno.x, y: okno.y, w: okno.w } : null;
+      naOkne = okno ? { h: okno.h, x: okno.x, y: okno.y, w: okno.w } : null;
       const vyska = povrch - (start + PLOCHA);
       nastavStav('sedi');
       if (vyska > 300) { zmenNaladu(-12); povedz(nahodne(['Au! To bolelo!', 'Ty si ma hodil?! Hnusné!', 'Au au au… toto si zapamätám.']), 'angry'); }
@@ -280,9 +320,13 @@ function spustiSlucku() {
     ignorovana++;
     // ak okno, na ktorom sedí, zmizlo alebo sa pohlo → spadne
     if (naOkne) {
-      const o = aktivneOkno();
-      if (!o || Math.abs(o.y - naOkne.y) > 4 || o.x > naOkne.x + 4 || o.x + o.w < naOkne.x + naOkne.w - 4) {
+      const o = oknoPodla(naOkne.h);
+      const [px] = win.getPosition(); const stredP = px + SIRKA / 2;
+      if (!o || o.max || stredP < o.x + 10 || stredP > o.x + o.w - 10) {   // okno zmizlo, zmenšilo sa do lišty, maximalizovalo, alebo uteklo spod nej
         naOkne = null; povedz(nahodne(['Aaa! Kde je okno?!', 'Hej, padám!']), 'surprised'); padaj(0); return;
+      }
+      if (Math.abs(o.y - naOkne.y) > 1 || Math.abs(o.x - naOkne.x) > 1) {   // okno sa posúva → ide s ním
+        win.setPosition(Math.round(px + (o.x - naOkne.x)), Math.round(o.y - PLOCHA)); naOkne = { h: o.h, x: o.x, y: o.y, w: o.w };
       }
     }
     // dlho ignorovaná → urazí sa a otočí chrbtom

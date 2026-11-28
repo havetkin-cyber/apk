@@ -223,8 +223,22 @@ function zavriMenu() { menu.classList.remove('vidno'); }
 async function otvorMenu(x, y) {
   const i = await P.info();
   menu.innerHTML = '';
-  const tl = (text, f) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => { zavriMenu(); f(); }; menu.appendChild(b); };
-  const nad = (t) => { const d = document.createElement('div'); d.className = 'nadpis'; d.textContent = t; menu.appendChild(d); };
+  // sekcie sa rozbaľujú po kliknutí (vždy len jedna) → menu je malé
+  let ciel = menu;
+  const tl = (text, f) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => { zavriMenu(); f(); }; ciel.appendChild(b); };
+  const nad = (t) => {
+    if (!t) { ciel = menu; return; }
+    const s = document.createElement('div'); s.className = 'sekcia'; s.textContent = '▸ ' + t;
+    const o = document.createElement('div'); o.className = 'obsah';
+    s.onclick = () => { const bolo = o.classList.contains('otvorena'); menu.querySelectorAll('.obsah').forEach((x) => x.classList.remove('otvorena'));
+      menu.querySelectorAll('.sekcia').forEach((x) => x.textContent = x.textContent.replace('▾', '▸'));
+      if (!bolo) { o.classList.add('otvorena'); s.textContent = s.textContent.replace('▸', '▾'); } umiestni(); };
+    menu.appendChild(s); menu.appendChild(o); ciel = o;
+  };
+  const umiestni = () => {
+    menu.style.left = Math.max(4, Math.min(x - 85, W - menu.offsetWidth - 4)) + 'px';
+    menu.style.top = Math.max(4, Math.min(y - 20, H - menu.offsetHeight - 4)) + 'px';
+  };
   tl('💬 Rozprávať sa', otvorChat);
   nad('Postava');
   for (const p of i.postavy) tl(`${p.id === i.vybrana ? '● ' : ''}${p.nazov}${p.mam ? '' : ' (stiahnuť)'}`, () => startModel(p.id));
@@ -244,8 +258,7 @@ async function otvorMenu(x, y) {
   nad('');
   tl('🙈 Schovať postavičku', () => P.skry());
   menu.classList.add('vidno');
-  menu.style.left = Math.min(x, W - 200) + 'px';
-  menu.style.top = Math.max(8, Math.min(y, H - menu.offsetHeight - 8)) + 'px';
+  umiestni();
   P.mys(true);
 }
 
