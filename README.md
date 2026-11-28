@@ -38,6 +38,7 @@ V tapete (alebo v lište → *Postavička na ploche*) zapneš 3D postavičku, kt
   v noci ťa posiela spať, komentuje, čo robíš (podľa názvu okna), sedá si naschvál na tvoje okno
 - **tancuje na hudbu**: keď v PC hrá pesnička (YouTube, Spotify, hocičo), postaví sa a tancuje do rytmu (zvuk z PC sa len počúva
   kvôli rytmu, nikam sa neposiela ani neukladá); keď hudba stíchne, prestane – dá sa vypnúť v menu
+- **6 vlastných tancov v appke** (Hojdanie, Mávanie, Tlieskanie, Disko, Skákanie, Vlna) – vytvorené skriptom `desktop/scripts/tance_vrma.py`, bez cudzích licencií
 - **skutočné tance (VRMA)**: v menu *Pridať tanec (.vrma)…* alebo *Priečinok s tancami* – pri hudbe si vyberie náhodný tanec
   a každých ~20 s ho vymení; bez tancov tancuje vlastnými pohybmi. Tance (VRM Animation) nájdeš napr. na BOOTH (booth.pm, hľadaj „VRMA“)
 - nikdy nezatvára programy, nemaže súbory ani nehýbe kurzorom – zloba je len zábavná

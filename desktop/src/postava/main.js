@@ -569,6 +569,12 @@ function registruj() {
   });
   // tance (VRMA) – priečinok Tance
   const tanceDir = () => { const d = path.join(dir(), 'tance'); fs.mkdirSync(d, { recursive: true }); return d; };
+  // pribalené vlastné tance (scripts/tance_vrma.py) – skopírujú sa raz, chýbajúce sa doplnia (zmazané sa nevracajú)
+  try {
+    const zdroj = path.join(__dirname, 'tance'), d = tanceDir(); const vlozene = new Set(cfg.tanceVlozene || []);
+    for (const f of fs.existsSync(zdroj) ? fs.readdirSync(zdroj) : []) if (f.endsWith('.vrma') && !vlozene.has(f)) { if (!fs.existsSync(path.join(d, f))) fs.copyFileSync(path.join(zdroj, f), path.join(d, f)); vlozene.add(f); }
+    cfg.tanceVlozene = [...vlozene]; ulozCfg();
+  } catch (e) { console.error('postava tance', e); }
   ipcMain.handle('postava-tance', () => fs.readdirSync(tanceDir()).filter((f) => f.toLowerCase().endsWith('.vrma')).map((f) => ({ meno: f.replace(/\.vrma$/i, ''), url: pathToFileURL(path.join(tanceDir(), f)).href })));
   ipcMain.handle('postava-tanec-pridaj', async () => {
     const r = await dialog.showOpenDialog(win, { title: 'Pridať tanec (VRM animácia)', filters: [{ name: 'VRM animácia', extensions: ['vrma'] }], properties: ['openFile', 'multiSelections'] });
